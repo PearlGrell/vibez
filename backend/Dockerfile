@@ -8,13 +8,13 @@ RUN npm run build && npm prune --omit=dev
 
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    nodejs ca-certificates \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY vibez-backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir -U yt-dlp
+RUN pip install --no-cache-dir -r requirements.txt
 COPY vibez-backend/ ./grpc/
 
 COPY --from=api-builder /api/dist ./api/dist
@@ -26,8 +26,7 @@ COPY start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 
 ENV PYTHONUNBUFFERED=1 \
-    GRPC_URL=localhost:50051 \
-    STREAM_RELAY_URL=http://localhost:8080
+    GRPC_URL=localhost:50051
 
 EXPOSE 3000
 CMD ["/app/start.sh"]

@@ -20,16 +20,6 @@ export interface SongResponse {
   year: string;
 }
 
-export interface AudioRequest {
-  id: string;
-}
-
-export interface AudioResponse {
-  id: string;
-  playbackUrl: string;
-  mimeType: string;
-}
-
 export interface LyricsRequest {
   id: string;
 }
@@ -82,7 +72,6 @@ export interface CreditsResponse {
 
 export interface SongGrpcService {
   Song(data: SongRequest): Observable<SongResponse>;
-  Audio(data: AudioRequest): Observable<AudioResponse>;
   Lyrics(data: LyricsRequest): Observable<LyricsResponse>;
   Related(data: RelatedRequest): Observable<RelatedResponse>;
   Credits(data: CreditsRequest): Observable<CreditsResponse>;

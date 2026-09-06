@@ -1,44 +1,16 @@
 from app.ytmusic_client import ytmusic
 from app.thumbnail import get_best_thumbnail
-import yt_dlp
 import grpc
 from generated import song_pb2
 from cachetools import TTLCache
 
-import os
-import shutil
-import time
-from urllib.parse import urlparse, parse_qs
-from yt_dlp.utils import DownloadError
-
-# yt-dlp rewrites the cookie file on close to persist refreshed session
-# cookies. Render/HF mount secret files read-only, so point yt-dlp at a
-# writable copy (re-seeded from the secret each boot).
-_WRITABLE_COOKIES = "/tmp/vibez_cookies.txt"
 
 class SongService:
-    URL_SAFETY_MARGIN = 300
 
-    YDL_OPTS = {
-        "format": "bestaudio/best",
-        "quiet": True,
-        "no_warnings": True,
-        "noplaylist": True,
-        # android_vr is the only client that reliably returns downloadable
-        # audio-only formats (web/tv/ios return none or DRM-only); android is
-        # a combined-format fallback. Cookies (below) flow to these at the HTTP
-        # layer and bypass the datacenter bot wall.
-        "extractor_args": {"youtube": {"player_client": ["android_vr", "android"]}},
-    }
-    
     def __init__(self):
         self.track_cache = TTLCache(
             maxsize=10000,
             ttl=3600
-        )
-        self.url_cache = TTLCache(
-            maxsize=10000,
-            ttl=21600
         )
         self.album_cache = TTLCache(
             maxsize=10000,
@@ -57,11 +29,14 @@ class SongService:
         if video_id in self.track_cache:
             return self.track_cache[video_id]
 
-        track = ytmusic.get_watch_playlist(video_id)
-        self.track_cache[video_id] = track
+        try:
+            track = ytmusic.get_watch_playlist(video_id)
+        except Exception:
+            return {}
 
+        self.track_cache[video_id] = track
         return track
-    
+
     def get_album(self, album_id):
         if album_id in self.album_cache:
             return self.album_cache[album_id]
@@ -70,18 +45,18 @@ class SongService:
         self.album_cache[album_id] = album
 
         return album
-    
+
     def get_credits(self, credit_id):
         if credit_id in self.credit_cache:
             return self.credit_cache[credit_id]
-        
+
         try:
             credits = ytmusic.get_song_credits(credit_id)
             self.credit_cache[credit_id] = credits
             return credits
         except Exception:
             return {}
-    
+
     def get_lyrics(self, lyrics_id):
         if lyrics_id in self.lyrics_cache:
             return self.lyrics_cache[lyrics_id]
@@ -92,7 +67,7 @@ class SongService:
             lyrics_data = ytmusic.get_lyrics(browseId=lyrics_id, timestamps=False)
         self.lyrics_cache[lyrics_id] = lyrics_data
         return lyrics_data
-    
+
     @staticmethod
     def convert_duration(time: str) -> int:
         parts = list(map(int, time.split(":")))
@@ -106,7 +81,7 @@ class SongService:
             return hours * 3600 + minutes * 60 + seconds
 
         raise ValueError(f"Invalid duration format: {time}")
-    
+
     def song(self, request, context):
         video_id = request.id
         playlist = self.get_track(video_id)
@@ -119,7 +94,7 @@ class SongService:
             )
 
         track = tracks[0]
-    
+
         artists = [
             song_pb2.SongArtist(
                 name=artist.get("name", ""),
@@ -140,84 +115,6 @@ class SongService:
             year=track.get("year", "")
         )
 
-    @staticmethod
-    def _url_expiry(url: str) -> int:
-        try:
-            exp = parse_qs(urlparse(url).query).get("expire", [None])[0]
-            return int(exp) if exp else 0
-        except Exception:
-            return 0
-
-    @staticmethod
-    def _cookie_path():
-        src = os.environ.get("COOKIES_FILE")
-        if not src or not os.path.exists(src):
-            return None
-        try:
-            if not os.path.exists(_WRITABLE_COOKIES):
-                shutil.copyfile(src, _WRITABLE_COOKIES)
-            return _WRITABLE_COOKIES
-        except Exception:
-            return None
-
-    @staticmethod
-    def _build_opts(proxy=None):
-        opts = dict(SongService.YDL_OPTS)
-        cookiefile = SongService._cookie_path()
-        if cookiefile:
-            # Cookies bypass the datacenter "confirm you're not a bot" wall.
-            # Keep the android_vr client (it returns downloadable audio) — the
-            # cookies are sent at the HTTP layer regardless of client, so we do
-            # NOT switch to web clients (they return no usable formats).
-            opts["cookiefile"] = cookiefile
-        if proxy:
-            opts["proxy"] = proxy
-        return opts
-
-    @staticmethod
-    def _extract(video_id, proxy=None):
-        opts = SongService._build_opts(proxy)
-        watch_url = f"https://www.youtube.com/watch?v={video_id}"
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(watch_url, download=False)
-        ext = info.get("ext", "mp4")
-        mime = "audio/mp4" if ext in ("m4a", "mp4") else f"audio/{ext}"
-        url = info.get("url", "")
-        return url, mime, SongService._url_expiry(url)
-
-    @staticmethod
-    def resolve_url(video_id):
-        try:
-            return SongService._extract(video_id, proxy=None)
-        except DownloadError:
-            proxy = os.environ.get("YTDLP_PROXY")
-            if not proxy:
-                raise
-            return SongService._extract(video_id, proxy=proxy)
-        
-
-    def audio(self, request, context):
-        video_id = request.id
-        now = time.time()
-
-        cached = self.url_cache.get(video_id)
-        if cached:
-            playback_url, mime_type, expire_ts = cached
-            if expire_ts == 0 or expire_ts - now > self.URL_SAFETY_MARGIN:
-                return song_pb2.AudioResponse(
-                    id=video_id, playbackUrl=playback_url, mimeType=mime_type
-                )
-
-        try:
-            playback_url, mime_type, expire_ts = self.resolve_url(video_id)
-        except DownloadError as e:
-            context.abort(grpc.StatusCode.UNAVAILABLE, f"Could not resolve audio: {e}")
-
-        self.url_cache[video_id] = (playback_url, mime_type, expire_ts)
-        return song_pb2.AudioResponse(
-            id=video_id, playbackUrl=playback_url, mimeType=mime_type
-        )
-        
     def lyrics(self, request, context):
         video_id = request.id
         playlist = self.get_track(video_id)
@@ -228,7 +125,7 @@ class SongService:
                source = "",
                hasTimestamps = False
            )
-        
+
         lyrics_data = self.get_lyrics(lyrics_id)
         if not lyrics_data:
             return song_pb2.LyricsResponse(
@@ -236,7 +133,7 @@ class SongService:
                source = "",
                hasTimestamps = False
             )
-            
+
         lyrics_val = lyrics_data.get("lyrics")
         has_timestamps = lyrics_data.get("hasTimestamps", False)
 
@@ -266,13 +163,13 @@ class SongService:
                 ]
             else:
                 lyrics_blocks = []
-        
+
         return song_pb2.LyricsResponse(
             lyrics = lyrics_blocks,
             source = lyrics_data.get("source", ""),
             hasTimestamps = has_timestamps
         )
-    
+
     def related(self, request, context):
         video_id = request.id
         limit = int(request.limit)
@@ -280,7 +177,7 @@ class SongService:
             limit = 5
         playlist = self.get_track(video_id)
         tracks = playlist.get("tracks", [])[1:limit + 1]
-        
+
         related_songs = []
         for track in tracks:
             thumbnail_url = get_best_thumbnail(track.get("thumbnail") or [])
@@ -291,7 +188,7 @@ class SongService:
                 for artist in artists_list
                 if artist and artist.get("name")
             )
-            
+
             related_songs.append(
                 song_pb2.RelatedSongs(
                     id=track.get("videoId", ""),
@@ -300,11 +197,11 @@ class SongService:
                     artists=artists_str
                 )
             )
-            
+
         return song_pb2.RelatedResponse(
             related=related_songs
         )
-    
+
     def credits(self, request, context):
         video_id = request.id
         playlist = self.get_track(video_id)
@@ -316,40 +213,40 @@ class SongService:
         watch_track = tracks[0]
         album_id = (watch_track.get("album") or {}).get("id", "")
         creditsId = None
-        
+
         if album_id:
             try:
                 album = self.get_album(album_id)
                 album_tracks = album.get("tracks", [])
-                
+
                 track = next(
                     (t for t in album_tracks if t.get("videoId") == video_id),
                     None
                 )
-                
+
                 if not track:
                     watch_title = watch_track.get("title", "").lower()
                     track = next(
                         (t for t in album_tracks if t.get("title", "").lower() == watch_title),
                         None
                     )
-                
+
                 if track:
                     creditsId = track.get("creditsBrowseId", "")
             except Exception:
                 pass
-            
+
         if not creditsId:
             creditsId = f"MPTC{video_id}"
-            
+
         try:
             credits_data = self.get_credits(creditsId)
         except Exception:
             credits_data = {}
-            
+
         if not isinstance(credits_data, dict):
             credits_data = {}
-            
+
         credits = []
 
         for key, section in credits_data.items():
@@ -388,4 +285,4 @@ class SongService:
 
         return song_pb2.CreditsResponse(
             credits=credits
-        ) 
+        )

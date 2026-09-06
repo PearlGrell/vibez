@@ -15,10 +15,7 @@ export const envSchema = z
     JWT_SECRET: z.string().min(1),
     JWT_EXPIRES_IN: z.string(),
   })
-  .required()
-  .extend({
-    SELF_PING_URL: z.string().url().optional(),
-  });
+  .required();
 
 export type Env = z.infer<typeof envSchema>;
 

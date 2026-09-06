@@ -24,9 +24,6 @@ from app.search.servicer import SearchServicer
 from app.songs.servicer import SongServicer
 from app.albums.servicer import AlbumServicer
 from app.artists.servicer import ArtistServicer
-from app.stream_relay import start_stream_relay
-
-
 def serve():
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     
@@ -64,8 +61,6 @@ def serve():
     server.add_insecure_port(listen_addr)
     print(f"Starting  server on {listen_addr}")
     server.start()
-
-    start_stream_relay(int(os.environ.get("STREAM_RELAY_PORT", "8080")))
 
     def handle_sigterm(*_):
         # Stop accepting new RPCs but give in-flight ones time to finish,

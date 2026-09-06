@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the Python gRPC/relay service and the NestJS API in one container.
+# Run the Python gRPC service and the NestJS API in one container.
 # If either process exits, kill the other so the platform restarts the whole
 # container (rather than silently limping along with half the backend down).
 set -euo pipefail
@@ -12,7 +12,7 @@ term() {
 }
 trap term TERM INT
 
-echo "start.sh: launching Python gRPC + relay..."
+echo "start.sh: launching Python gRPC..."
 ( cd /app/grpc && python server.py ) &
 PY_PID=$!
 

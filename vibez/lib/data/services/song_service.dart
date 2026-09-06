@@ -12,10 +12,6 @@ class SongService {
     return await _apiClient.get(endpoint: '/songs/$songId');
   }
 
-  Future<Map<String, dynamic>> getPlaybackUrl(String songId) async {
-    return await _apiClient.get(endpoint: '/songs/$songId/play');
-  }
-
   Future<Map<String, dynamic>> getLyrics(String songId) async {
     return await _apiClient.get(endpoint: '/songs/$songId/lyrics');
   }

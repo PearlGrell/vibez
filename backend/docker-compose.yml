@@ -32,7 +32,6 @@ services:
       - PGPASSWORD=vibez
       - PGSSL=
       - GRPC_URL=grpc:50051
-      - STREAM_RELAY_URL=http://grpc:8080
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,8 +43,6 @@ services:
     container_name: grpc
     ports:
       - "50051:50051"
-    expose:
-      - "8080"
 
 volumes:
   pgdata:

@@ -5,7 +5,7 @@ import { Song } from './entities/song.entity';
 import { Artist } from '../artists/entities/artist.entity';
 import { type ClientGrpc } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { SongGrpcService, AudioResponse, LyricsResponse, RelatedResponse, CreditsResponse } from './songs.interface';
+import { SongGrpcService, LyricsResponse, RelatedResponse, CreditsResponse } from './songs.interface';
 
 @Injectable()
 export class SongsService implements OnModuleInit {
@@ -13,7 +13,6 @@ export class SongsService implements OnModuleInit {
 
   private readonly songCache = new Map<string, { data: any; fetchedAt: number }>();
   private readonly SONG_CACHE_TTL = 1800_000;
-  private readonly audioCache = new Map<string, { audio: AudioResponse; fetchedAt: number }>();
   private readonly lyricsCache = new Map<string, LyricsResponse>();
   private readonly relatedCache = new Map<string, RelatedResponse>();
   private readonly creditsCache = new Map<string, CreditsResponse>();
@@ -127,17 +126,6 @@ export class SongsService implements OnModuleInit {
       throw new Error('Failed to reload song');
     }
     return reloaded;
-  }
-
-  async getAudio(id: string): Promise<AudioResponse> {
-    const cached = this.audioCache.get(id);
-    const now = Date.now();
-    if (cached && now - cached.fetchedAt < 1800000) {
-      return cached.audio;
-    }
-    const audio = await firstValueFrom(this.grpcService.Audio({ id }));
-    this.audioCache.set(id, { audio, fetchedAt: now });
-    return audio;
   }
 
   async getLyrics(id: string): Promise<LyricsResponse> {

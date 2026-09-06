@@ -3,7 +3,6 @@ package song;
 
 service Song {
     rpc Song(SongRequest) returns (SongResponse);
-    rpc Audio(AudioRequest) returns (AudioResponse);
     rpc Lyrics(LyricsRequest) returns (LyricsResponse);
     rpc Related(RelatedRequest) returns (RelatedResponse);
     rpc Credits(CreditsRequest) returns (CreditsResponse);
@@ -27,16 +26,6 @@ message SongResponse {
     int32 duration = 6;
     string thumbnail = 7;
     string year = 8;
-}
-
-message AudioRequest {
-    string id = 1;
-}
-
-message AudioResponse {
-    string id = 1;
-    string playbackUrl = 2;
-    string mimeType = 3;
 }
 
 message LyricsRequest {

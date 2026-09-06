@@ -11,9 +11,6 @@ class SongServicer(song_pb2_grpc.SongServicer):
     def Song(self,request,context):
         return self.songService.song(request, context)
     
-    def Audio(self,request,context):
-        return self.songService.audio(request,context)
-    
     def Lyrics(self,request,context):
         return self.songService.lyrics(request,context)
     

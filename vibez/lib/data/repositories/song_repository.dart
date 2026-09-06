@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:vibez/core/network/dio_exception_handler.dart';
 import 'package:vibez/core/utils/app_snackbar.dart';
 import 'package:vibez/data/models/song.dart';
@@ -33,15 +32,7 @@ class SongRepository {
   }
 
   Future<PlaybackInfo?> getPlaybackUrl(String id) async {
-    final local = await StreamResolverService.instance.resolve(id);
-    if (local != null) return local;
-
-    final apiUrl = dotenv.get('API_URL', fallback: 'http://localhost:3000');
-    return PlaybackInfo(
-      id: id,
-      playbackUrl: '$apiUrl/api/songs/$id/stream',
-      mimeType: 'audio/mp4',
-    );
+    return StreamResolverService.instance.resolve(id);
   }
 
   Future<Lyrics?> getLyrics(String id) async {
