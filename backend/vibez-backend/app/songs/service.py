@@ -29,13 +29,39 @@ class SongService:
         if video_id in self.track_cache:
             return self.track_cache[video_id]
 
+        # Try the richer watch-playlist endpoint first.
         try:
-            track = ytmusic.get_watch_playlist(video_id)
+            result = ytmusic.get_watch_playlist(video_id)
+            if result.get('tracks'):
+                self.track_cache[video_id] = result
+                return result
+        except Exception:
+            pass
+
+        # Fallback: get_song uses the /player endpoint which is less
+        # aggressively blocked on datacenter IPs.
+        try:
+            song = ytmusic.get_song(video_id)
+            details = song.get('videoDetails', {})
+            thumbnails = details.get('thumbnail', {}).get('thumbnails', [])
+            seconds = int(details.get('lengthSeconds', 0))
+            length = f"{seconds // 60}:{seconds % 60:02d}"
+            result = {
+                'tracks': [{
+                    'videoId': video_id,
+                    'title': details.get('title', ''),
+                    'length': length,
+                    'thumbnail': thumbnails,
+                    'artists': [{'name': details.get('author', ''), 'id': None}],
+                    'album': None,
+                    'year': None,
+                }],
+                'lyrics': None,
+            }
+            self.track_cache[video_id] = result
+            return result
         except Exception:
             return {}
-
-        self.track_cache[video_id] = track
-        return track
 
     def get_album(self, album_id):
         if album_id in self.album_cache:
