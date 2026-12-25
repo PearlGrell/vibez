@@ -15,7 +15,9 @@ export const envSchema = z
     JWT_SECRET: z.string().min(1),
     JWT_EXPIRES_IN: z.string(),
   })
-  .required();
+  .required()
+  // Without it, everything but photo uploads works.
+  .extend({ PHOTOS_BUCKET_URL: z.string().optional() });
 
 export type Env = z.infer<typeof envSchema>;
 
