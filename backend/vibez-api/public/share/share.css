@@ -1,0 +1,42 @@
+:root { --bg: #09090b; --surface: #18181b; --text: #fafafa; --muted: #a1a1aa; --primary: #8b5cf6; --line: rgba(255, 255, 255, .12); }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 400 16px/1.5 "Plus Jakarta Sans", system-ui, sans-serif; overflow-x: hidden; }
+
+/* The cover art itself lights the page, like the glow behind the player in the app. */
+#glow { position: fixed; inset: -20%; z-index: -1; opacity: .38; filter: blur(90px) saturate(1.4); background: radial-gradient(circle at 50% 30%, #423488, transparent 55%); background-size: cover; background-position: center; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(transparent, var(--bg) 88%); }
+
+header { display: flex; align-items: center; gap: 10px; padding: max(20px, env(safe-area-inset-top)) 24px 0; font-weight: 800; font-size: 18px; }
+header img { border-radius: 8px; }
+main { flex: 1; width: 100%; max-width: 920px; margin: auto; padding: 28px 24px max(32px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; text-align: center; }
+
+#cover { position: relative; flex: none; width: min(68vw, 40vh, 340px); min-width: 180px; aspect-ratio: 1; border-radius: 20px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(150deg, #6f64c4, #423488); box-shadow: 0 30px 70px rgba(0, 0, 0, .55); }
+#cover.round { border-radius: 50%; }
+#art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#initial { font-size: 96px; font-weight: 800; line-height: 1; }
+.bars { display: flex; align-items: flex-end; gap: 9px; height: 84px; }
+.bars i { width: 11px; height: 100%; border-radius: 6px; background: rgba(255, 255, 255, .92); transform-origin: bottom; transform: scaleY(.35); animation: beat 1.1s ease-in-out infinite alternate; }
+.bars i:nth-child(1) { animation-delay: -.9s; } .bars i:nth-child(2) { animation-delay: -.3s; } .bars i:nth-child(3) { animation-delay: -.7s; } .bars i:nth-child(4) { animation-delay: -.1s; } .bars i:nth-child(5) { animation-delay: -.5s; }
+@keyframes beat { to { transform: scaleY(1); } }
+
+section { width: 100%; max-width: 440px; }
+#kind { color: var(--muted); font-weight: 600; font-size: 14px; }
+h1 { margin: 6px 0 8px; font-weight: 800; font-size: clamp(28px, 7vw, 44px); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+#detail { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#tags { list-style: none; padding: 0; margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#tags li { padding: 4px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; }
+.actions { margin-top: 28px; display: grid; gap: 12px; }
+.actions a { display: block; text-align: center; padding: 15px 22px; border-radius: 14px; font-weight: 600; color: var(--text); text-decoration: none; border: 1px solid var(--line); background: rgba(24, 24, 27, .7); transition: background .15s; }
+.actions a:hover { background: #27272a; }
+.actions a.primary { background: #7c3aed; border-color: transparent; }
+.actions a.primary:hover { background: #6d28d9; }
+a:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 3px; }
+#hint { margin-top: 18px; color: var(--muted); font-size: 14px; }
+.noscript { padding: 16px 24px; text-align: center; }
+
+@media (min-width: 760px) {
+  main { flex-direction: row; gap: 64px; text-align: left; }
+  #tags { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .bars i { animation: none; } .bars i:nth-child(odd) { transform: scaleY(.8); } }

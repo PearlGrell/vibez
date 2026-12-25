@@ -73,9 +73,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       ref.read(playbackProvider.notifier).loadLastPlayedSong();
     }
 
-    AppRouter.instance.pushReplacement(
+    AppRouter.instance.sessionReady = user != null;
+    AppRouter.instance.go(
       user != null ? RouteLocation.discover : RouteLocation.welcome,
     );
+    if (user != null) AppRouter.instance.openPendingLink();
   }
 
   @override

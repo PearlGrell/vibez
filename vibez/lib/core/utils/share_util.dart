@@ -26,7 +26,7 @@ class ShareUtil {
 
   Future<bool> share() async {
     final payload = _payload;
-    final link = 'https://vibez-chi.vercel.app/${shareMode.name}/$id';
+    final link = 'https://joinvibez.duckdns.org/${shareMode.name}/$id';
 
     XFile? file;
 

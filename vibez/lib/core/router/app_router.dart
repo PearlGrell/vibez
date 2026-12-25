@@ -6,9 +6,28 @@ class AppRouter {
   static final AppRouter instance = AppRouter._();
   late final GoRouter _router;
 
+  /// Set once the splash screen has loaded a signed-in user.
+  bool sessionReady = false;
+  String? _pendingLink;
+
+  static final _shareLink = RegExp(
+    r'^/(album|artist|playlist|room|user)/[\w-]+$',
+  );
+
   AppRouter._() {
     _router = GoRouter(
       initialLocation: RouteLocation.splash,
+      redirect: (context, state) {
+        // Share links arrive as vibez://open/<type>/<id>. Land on a normal screen
+        // first so the user is loaded and "back" has somewhere to go.
+        if (state.uri.scheme != 'vibez') return null;
+        _pendingLink = _shareLink.hasMatch(state.uri.path)
+            ? state.uri.path
+            : null;
+        if (!sessionReady) return RouteLocation.splash;
+        Future.microtask(openPendingLink);
+        return RouteLocation.discover;
+      },
       routes: [
         GoRoute(
           path: RouteLocation.splash,
@@ -175,6 +194,12 @@ class AppRouter {
   }
 
   GoRouter get router => _router;
+
+  void openPendingLink() {
+    final link = _pendingLink;
+    _pendingLink = null;
+    if (link != null) _router.push(link);
+  }
 
   void go(String location, {Object? extra}) =>
       _router.go(location, extra: extra);

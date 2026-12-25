@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <title>Open in Vibez</title>
+  <meta name="description" content="Listen together in live music rooms.">
+  <meta property="og:site_name" content="Vibez">
+  <meta property="og:title" content="Someone shared this with you on Vibez">
+  <meta property="og:description" content="Listen together in live music rooms.">
+  <meta property="og:image" content="https://joinvibez.duckdns.org/share/icon.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="/share/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/share/share.css">
+</head>
+<body>
+  <div id="glow" aria-hidden="true"></div>
+  <header><img src="/share/icon.png" alt="" width="32" height="32"><span>Vibez</span></header>
+  <main>
+    <div id="cover">
+      <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <span id="initial" hidden></span>
+      <img id="art" alt="" hidden>
+    </div>
+    <section>
+      <p id="kind">Shared with you</p>
+      <h1 id="title">Something good is playing</h1>
+      <p id="detail">Open it in Vibez to listen.</p>
+      <ul id="tags" hidden></ul>
+      <div class="actions">
+        <a id="open" class="primary" href="vibez://open/discover">Open in Vibez</a>
+        <a id="download" href="https://github.com/PearlGrell/vibez/releases/latest/download/app-release.apk">Download for Android</a>
+      </div>
+      <p id="hint" role="status">Don’t have the app yet? Install it, then open this link again.</p>
+    </section>
+  </main>
+  <noscript><p class="noscript">Turn on JavaScript to open this link in the app.</p></noscript>
+  <script src="/share/share.js"></script>
+</body>
+</html>

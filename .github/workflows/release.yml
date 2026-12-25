@@ -88,7 +88,7 @@ jobs:
             echo "${{ secrets.ENV_FILE }}" > vibez/.env
           else
             echo "ENVIRONMENT=production" > vibez/.env
-            echo "API_URL=https://vibez-backend-1esn.onrender.com" >> vibez/.env
+            echo "API_URL=https://140.238.251.152" >> vibez/.env
           fi
 
       - name: Install Dependencies

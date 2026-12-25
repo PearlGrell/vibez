@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vibez/core/router/app_router.dart';
 import 'package:vibez/data/models/song.dart';
 import 'package:vibez/data/models/artist.dart';
 import 'package:vibez/data/models/album.dart';
@@ -434,6 +435,7 @@ class UserNotifier extends Notifier<User?> {
   }
 
   void clearUser() {
+    AppRouter.instance.sessionReady = false;
     state = null;
   }
 }
