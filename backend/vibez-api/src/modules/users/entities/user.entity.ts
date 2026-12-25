@@ -24,6 +24,8 @@ export class User {
   @Index()
   @Column({
     unique: true,
+    // Private: only returned where it is selected explicitly (see UsersService.me).
+    select: false,
   })
   email: string;
 

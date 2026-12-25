@@ -426,6 +426,7 @@ export class AuthService implements OnApplicationBootstrap {
     const user = await this.userRepository
       .createQueryBuilder('user')
       .addSelect('user.password')
+      .addSelect('user.email')
       .where('user.id = :id', { id: userId })
       .getOne();
 

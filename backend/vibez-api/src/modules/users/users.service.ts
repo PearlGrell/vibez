@@ -66,6 +66,12 @@ export class UsersService {
 
     if (!person) throw new NotFoundException('User not found');
 
+    const account = await this.userRepository.findOne({
+      where: { id: user.sub },
+      select: { id: true, email: true },
+    });
+    if (account) person.email = account.email;
+
     return person;
   }
 

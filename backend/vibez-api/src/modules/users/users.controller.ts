@@ -1,4 +1,4 @@
-import { Controller, Get, Body, Patch, Param, Delete, Query, UsePipes, Post, UseGuards } from '@nestjs/common';
+import { Controller, Get, Body, Patch, Param, Delete, Query, UsePipes, Post, UseGuards, ForbiddenException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { updateUserSchema, type UpdateUserDto } from './dto/update-user.dto';
 import { checkUsernameSchema, type CheckUsernameDto } from './dto/check-username.dto';
@@ -68,13 +68,17 @@ export class UsersController {
   }
 
   @Patch(':id')
+  @UseGuards(AuthGuard)
   @UsePipes(new ZodPipe(updateUserSchema))
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+  update(@CurrentUser() user: UserPayload, @Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+    if (user.sub !== id) throw new ForbiddenException('You can only change your own account');
     return this.usersService.update(id, updateUserDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  @UseGuards(AuthGuard)
+  remove(@CurrentUser() user: UserPayload, @Param('id') id: string) {
+    if (user.sub !== id) throw new ForbiddenException('You can only delete your own account');
     return this.usersService.remove(id);
   }
 
