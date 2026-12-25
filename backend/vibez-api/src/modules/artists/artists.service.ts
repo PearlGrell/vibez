@@ -33,7 +33,8 @@ export class ArtistsService implements OnModuleInit {
     });
 
     try {
-      const response = await firstValueFrom(this.grpcService.Artist({ id }));
+      // Artists known only by name have no page on YouTube Music.
+      const response = id.startsWith('name-') ? null : await firstValueFrom(this.grpcService.Artist({ id }));
       if (response && response.id) {
         if (!dbArtist) {
           dbArtist = this.artistRepository.create({ id, name: response.name });

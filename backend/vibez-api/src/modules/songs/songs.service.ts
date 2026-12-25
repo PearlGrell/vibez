@@ -4,6 +4,7 @@ import { Repository, In } from 'typeorm';
 import { Song } from './entities/song.entity';
 import { Artist } from '../artists/entities/artist.entity';
 import { type ClientGrpc } from '@nestjs/microservices';
+import { createHash } from 'crypto';
 import { firstValueFrom } from 'rxjs';
 import { SongGrpcService, LyricsResponse, RelatedResponse, CreditsResponse } from './songs.interface';
 
@@ -83,9 +84,13 @@ export class SongsService implements OnModuleInit {
     if (existing) {
       return existing;
     }
-    const { artistIds, artists: artistData, ...rest } = (extraData as any) || {};
+    const { artistIds, artists, ...rest } = (extraData as any) || {};
+    // YouTube Music lists some artists by name only. Give those an id made from the name.
+    const artistData = artists
+      ?.filter((a: any) => a.id || a.name)
+      .map((a: any) => (a.id ? a : { ...a, id: `name-${createHash('sha1').update(a.name).digest('hex').slice(0, 16)}` }));
     const song = this.songRepository.create({ id, title, ...rest } as any) as unknown as Song;
-    const ids: string[] = artistIds || (artistData ? artistData.map((a: any) => a.id) : []);
+    const ids: string[] = [...new Set<string>((artistIds || (artistData ?? []).map((a: any) => a.id)).filter(Boolean))];
     const nameMap = new Map<string, string>();
     if (artistData) {
       for (const a of artistData) {

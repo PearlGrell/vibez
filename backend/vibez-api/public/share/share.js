@@ -1,7 +1,7 @@
 // Share links look like /album/<id>. Hand them to the app, and show what was shared meanwhile.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const match = location.pathname.match(/^\/(album|artist|playlist|room|user)\/([\w-]+)\/?$/);
+  const match = location.pathname.match(/^\/(song|album|artist|playlist|room|user)\/([\w~-]+)\/?$/);
   const android = /Android/i.test(navigator.userAgent);
 
   if (!android) $('hint').textContent = 'Vibez is an Android app. Open this link on your Android phone to listen.';
@@ -16,10 +16,10 @@
   const appLink = `vibez://open/${type}/${id}`;
   $('open').href = appLink;
 
-  const kinds = { album: 'Album', artist: 'Artist', playlist: 'Playlist', room: 'Listening room', user: 'Profile' };
+  const kinds = { song: 'Song', album: 'Album', artist: 'Artist', playlist: 'Playlist', room: 'Listening room', user: 'Profile' };
   $('kind').textContent = kinds[type];
   $('title').textContent = {
-    album: 'An album for you', artist: 'An artist for you', playlist: 'A playlist for you',
+    song: 'A song for you', album: 'An album for you', artist: 'An artist for you', playlist: 'A playlist for you',
     room: 'You’re invited to a room', user: 'A listener on Vibez',
   }[type];
 
@@ -55,6 +55,10 @@
   };
 
   const load = {
+    song: async () => {
+      const s = await get(`songs/${id}`);
+      show({ title: s.title, image: s.thumbnail, detail: s.artists?.map((x) => x.name).join(', ') });
+    },
     album: async () => {
       const a = await get(`albums/${id}`);
       show({ title: a.title, image: a.thumbnail, detail: [a.artists?.map((x) => x.name).join(', '), a.year].filter(Boolean).join(', ') });

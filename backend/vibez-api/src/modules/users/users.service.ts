@@ -64,7 +64,8 @@ export class UsersService {
       },
     });
 
-    if (!person) throw new NotFoundException('User not found');
+    // The token outlived the account: 401 makes the app sign out.
+    if (!person) throw new UnauthorizedException('Please log in again.');
 
     const account = await this.userRepository.findOne({
       where: { id: user.sub },

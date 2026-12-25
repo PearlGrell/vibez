@@ -7,7 +7,6 @@ import { SongsModule } from '../../songs/songs.module';
 import { Playlist } from '../entities/playlist.entity';
 import { Song } from '../../songs/entities/song.entity';
 import { PlaylistsService } from './playlists.service';
-import { PlaylistsController } from './playlists.controller';
 
 @Module({
   imports: [
@@ -16,7 +15,6 @@ import { PlaylistsController } from './playlists.controller';
     JwtModule.registerAsync(jwtConfig),
     SongsModule,
   ],
-  controllers: [PlaylistsController],
   providers: [PlaylistsService],
   exports: [PlaylistsService],
 })

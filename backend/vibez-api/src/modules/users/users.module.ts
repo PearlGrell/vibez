@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Session } from '../auth/entities/session.entity';
 import { PlaylistsModule } from './playlists/playlists.module';
+import { PlaylistsController } from './playlists/playlists.controller';
 import { AuthModule } from '../auth/auth.module';
 import { JwtModule } from '@nestjs/jwt';
 import { jwtConfig } from 'src/config/jwt.config';
@@ -26,7 +27,8 @@ import { ArtistsModule } from '../artists/artists.module';
     AlbumsModule,
     ArtistsModule,
   ],
-  controllers: [UsersController],
+  // First, or GET /users/playlists is taken for GET /users/:id.
+  controllers: [PlaylistsController, UsersController],
   providers: [UsersService],
 })
 export class UsersModule {}
