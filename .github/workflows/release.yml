@@ -90,7 +90,7 @@ jobs:
             echo "${{ secrets.ENV_FILE }}" > vibez/.env
           else
             echo "ENVIRONMENT=production" > vibez/.env
-            echo "API_URL=https://140.238.251.152" >> vibez/.env
+            echo "API_URL=https://joinvibez.duckdns.org" >> vibez/.env
           fi
 
       - name: Install Dependencies
