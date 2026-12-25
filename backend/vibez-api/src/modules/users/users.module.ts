@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
+import { PhotosController } from './photos.controller';
+import { PhotosService } from './photos.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Session } from '../auth/entities/session.entity';
@@ -28,8 +30,8 @@ import { ArtistsModule } from '../artists/artists.module';
     ArtistsModule,
   ],
   // First, or GET /users/playlists is taken for GET /users/:id.
-  controllers: [PlaylistsController, UsersController],
-  providers: [UsersService],
+  controllers: [PlaylistsController, UsersController, PhotosController],
+  providers: [UsersService, PhotosService],
 })
 export class UsersModule {}
 

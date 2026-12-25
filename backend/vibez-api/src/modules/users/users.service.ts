@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { SongsService } from '../songs/songs.service';
 import { AlbumsService } from '../albums/albums.service';
+import { PhotosService } from './photos.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
@@ -40,6 +41,7 @@ export class UsersService {
     private readonly songsService: SongsService,
     private readonly albumsService: AlbumsService,
     private readonly artistsService: ArtistsService,
+    private readonly photosService: PhotosService,
   ) {}
 
   async me(user: UserPayload) {
@@ -314,6 +316,7 @@ export class UsersService {
       throw new NotFoundException('User not found.');
     }
 
+    await this.photosService.clear(id);
     await this.sessionRepository.delete({ userId: id });
     await this.userRepository.delete(id);
   }
