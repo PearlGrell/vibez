@@ -6,6 +6,7 @@ import 'package:vibez/core/network/socket_client.dart';
 import 'package:vibez/core/router/app_router.dart';
 import 'package:vibez/core/utils/app_snackbar.dart';
 import 'package:vibez/core/theme/theme.dart';
+import 'package:vibez/data/provider/playback_provider.dart';
 import 'package:vibez/data/services/player_audio_service.dart';
 import 'package:vibez/data/services/download_service.dart';
 
@@ -21,6 +22,9 @@ Future<void> main() async {
   SocketClient.instance.initialize().catchError((Object err) {
     debugPrint('Socket initialize failed: $err');
   });
+
+  AppRouter.instance.onSongLink = (id) =>
+      container.read(playbackProvider.notifier).playSongById(id);
 
   runApp(UncontrolledProviderScope(container: container, child: const Vibez()));
 }

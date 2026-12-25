@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vibez/core/utils/app_snackbar.dart';
 import 'package:vibez/data/models/song.dart';
 import 'package:vibez/data/models/playback_info.dart';
 import 'package:vibez/data/models/currently_playing.dart';
@@ -553,12 +554,20 @@ class PlaybackProvider extends Notifier<PlaybackState> {
   }
 
   void markPlaybackFailed() {
+    AppSnackbar.show(
+      message: "YouTube won't send the rest of this song. Try another one.",
+      type: AppSnackType.error,
+    );
     state = state.copyWith(playing: false, playbackLoadState: LoadState.error);
   }
 
-  Future<void> retryCurrentSong() async {
+  Future<void> retryCurrentSong({Duration? from}) async {
     final song = state.currentSong;
     if (song == null) return;
+    if (from != null) {
+      _resumePosition = from;
+      _resumeSongId = song.id;
+    }
     state = state.copyWith(playbackLoadState: LoadState.loading);
     await _loadAndPlay(song);
   }

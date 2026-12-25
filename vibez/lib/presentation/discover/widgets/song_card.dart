@@ -5,6 +5,8 @@ import 'package:vibez/core/theme/spacing.dart';
 import 'package:vibez/core/utils/image_cache_size.dart';
 import 'package:vibez/data/models/song.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
+import 'package:vibez/presentation/common/search_song_helper.dart';
 
 class SongCard extends StatelessWidget {
   final Song song;
@@ -28,6 +30,7 @@ class SongCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: () => showSongMenu(context, SearchSongHelper.fromSong(song)),
       child: SizedBox(
         width: width,
         child: Column(

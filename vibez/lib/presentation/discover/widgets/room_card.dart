@@ -3,8 +3,10 @@ import 'package:vibez/core/theme/colors.dart';
 import 'package:vibez/core/theme/radius.dart';
 import 'package:vibez/core/theme/spacing.dart';
 import 'package:vibez/core/utils/image_cache_size.dart';
+import 'package:vibez/core/utils/share_util.dart';
 import 'package:vibez/data/models/room.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 
 class RoomCard extends StatelessWidget {
   final Room room;
@@ -31,6 +33,13 @@ class RoomCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: () => showItemMenu(
+        context,
+        type: ShareMode.room,
+        id: room.id,
+        title: room.name,
+        image: room.currentSong?.thumbnail,
+      ),
       child: SizedBox(
         width: width,
         child: Column(

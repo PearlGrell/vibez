@@ -5,6 +5,7 @@ import 'package:vibez/data/models/artist.dart';
 import 'package:vibez/data/models/album.dart';
 import 'package:vibez/data/models/playlist.dart';
 import 'package:vibez/data/models/room.dart';
+import 'package:vibez/data/provider/discover_provider.dart';
 import 'package:vibez/data/provider/song_cache_provider.dart';
 import 'package:vibez/data/repositories/playlist_repository.dart';
 import 'package:vibez/data/repositories/room_repository.dart';
@@ -33,6 +34,16 @@ class UserNotifier extends Notifier<User?> {
     if (state == null) return;
     final rooms = await RoomRepository.instance.getMyRooms();
     state = state?.copyWith(myRooms: rooms);
+  }
+
+  Future<bool> deleteRoom(String id) async {
+    if (!await RoomRepository.instance.deleteRoom(id)) return false;
+    state = state?.copyWith(
+      myRooms: state?.myRooms?.where((r) => r.id != id).toList(),
+      joinedRooms: state?.joinedRooms?.where((r) => r.id != id).toList(),
+    );
+    ref.invalidate(trendingRoomsProvider);
+    return true;
   }
 
   Future<bool> login({required String email, required String password}) async {

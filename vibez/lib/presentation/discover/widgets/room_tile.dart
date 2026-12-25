@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:vibez/core/theme/colors.dart';
 import 'package:vibez/core/theme/spacing.dart';
 import 'package:vibez/core/theme/typography.dart';
+import 'package:vibez/core/utils/share_util.dart';
 import 'package:vibez/data/models/search_result.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 
 class RoomTile extends StatelessWidget {
   final SearchRoom room;
@@ -17,6 +19,12 @@ class RoomTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        onLongPress: () => showItemMenu(
+          context,
+          type: ShareMode.room,
+          id: room.id,
+          title: room.name,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
           child: Row(

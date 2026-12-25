@@ -7,6 +7,8 @@ import 'package:vibez/core/theme/colors.dart';
 import 'package:vibez/core/theme/radius.dart';
 import 'package:vibez/core/theme/spacing.dart';
 import 'package:vibez/data/provider/user_provider.dart';
+import 'package:vibez/data/repositories/user_repository.dart';
+import 'package:vibez/core/utils/app_snackbar.dart';
 
 extension ColorX on Color {
   String toHex({bool leadingHashSign = true}) {
@@ -229,7 +231,15 @@ class _CustomizeProfileStepState extends ConsumerState<CustomizeProfileStep> {
         data['tags'] = _selectedGenres.toList();
       }
       if (_imageFile != null) {
-        data['profileUrl'] = _imageFile?.path;
+        final url = await UserRepository.instance.uploadPhoto(_imageFile!.path);
+        if (url == null) {
+          AppSnackbar.show(
+            message: "Couldn't upload the photo. Try again, or remove it.",
+            type: AppSnackType.error,
+          );
+          return;
+        }
+        data['profileUrl'] = url;
       } else {
         data['profileUrl'] = "default://${_selectedColor.toHex()}";
       }

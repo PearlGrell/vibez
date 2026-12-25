@@ -412,6 +412,7 @@ class _AlbumDetailScreenState extends ConsumerState<AlbumDetailScreen> {
                             key: ValueKey(song.id),
                             margin: const EdgeInsets.symmetric(vertical: 8),
                             child: InkWell(
+                              onLongPress: () => _showMoreSheet(context, song),
                               onTap: () {
                                 ref
                                     .read(playbackProvider.notifier)

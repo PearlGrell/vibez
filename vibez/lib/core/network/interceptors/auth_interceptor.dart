@@ -4,6 +4,7 @@ import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:vibez/core/network/socket_client.dart';
+import 'package:vibez/core/router/app_router.dart';
 import 'package:vibez/core/storage/token_storage.dart';
 
 class AuthInterceptor extends Interceptor {
@@ -49,7 +50,7 @@ class AuthInterceptor extends Interceptor {
     }
 
     if (err.requestOptions.extra['_retried'] == true) {
-      await _logout();
+      await _logout(err.requestOptions);
       return handler.next(err);
     }
 
@@ -73,7 +74,7 @@ class AuthInterceptor extends Interceptor {
       }
 
       if (newAccessToken == null) {
-        await _logout();
+        await _logout(err.requestOptions);
         return handler.next(err);
       }
 
@@ -87,7 +88,7 @@ class AuthInterceptor extends Interceptor {
 
         if (statusCode == 401 ||
             (isRefresh && (statusCode == 403 || statusCode == 400))) {
-          await _logout();
+          await _logout(err.requestOptions);
         }
       }
       return handler.next(err);
@@ -119,8 +120,13 @@ class AuthInterceptor extends Interceptor {
     return _dio.fetch(requestOptions);
   }
 
-  Future<void> _logout() async {
+  Future<void> _logout(RequestOptions request) async {
     await _tokenStorage.clear();
     SocketClient.instance.disconnect();
+    // Only when a session ended, not for a wrong password on the login screen.
+    if (request.headers['Authorization'] != null) {
+      AppRouter.instance.sessionReady = false;
+      AppRouter.instance.go(RouteLocation.welcome);
+    }
   }
 }

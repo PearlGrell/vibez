@@ -26,7 +26,8 @@ class StreamResolverService {
 
   Future<PlaybackInfo?> resolve(String videoId) async {
     final own = await InnertubeExtractor.instance.resolve(videoId);
-    if (own != null) {
+    if (own != null &&
+        await InnertubeExtractor.instance.servesWholeSong(own.playbackUrl)) {
       AppLogger.instance.info(
         'Resolved $videoId via own extractor',
         data: _urlFingerprint(own.playbackUrl),
@@ -51,7 +52,8 @@ class StreamResolverService {
         if (stream == null) continue;
 
         final url = stream.url.toString();
-        if (!await InnertubeExtractor.instance.urlServes(url)) {
+        if (!await InnertubeExtractor.instance.urlServes(url) ||
+            !await InnertubeExtractor.instance.servesWholeSong(url)) {
           AppLogger.instance.info(
             'Explode tier ${_clientChain.indexOf(clients) + 1} URL rejected '
             'for $videoId (unplayable by player)',
@@ -78,6 +80,6 @@ class StreamResolverService {
         );
       }
     }
-    return null;
+    return own; // the first minute is better than nothing
   }
 }

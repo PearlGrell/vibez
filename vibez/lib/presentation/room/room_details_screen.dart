@@ -12,6 +12,7 @@ import 'package:vibez/data/provider/room_provider.dart';
 import 'package:vibez/data/provider/user_provider.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
 import 'package:vibez/presentation/common/equalizer_bars.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 import 'package:vibez/presentation/landing/widgets/app_icon_button.dart';
 
 class RoomDetailsScreen extends ConsumerWidget {
@@ -149,6 +150,24 @@ class RoomDetailsScreen extends ConsumerWidget {
                   onTap: () async {
                     await AppRouter.instance.push('/room-add', extra: room);
                     ref.read(roomProvider(roomId)).refresh();
+                  },
+                ),
+              if (isMyRoom)
+                AppIconButton(
+                  icon: Icons.delete_outline_rounded,
+                  iconSize: 18,
+                  iconColor: AppColors.danger,
+                  onTap: () async {
+                    final deleted = await confirmDeleteRoom(
+                      context,
+                      ref.read(userProvider.notifier),
+                      room.id,
+                      room.name,
+                      beforeDelete: roomState.isInRoom
+                          ? ref.read(roomProvider(roomId)).leaveRoom
+                          : null,
+                    );
+                    if (deleted && context.mounted) Navigator.pop(context);
                   },
                 ),
               AppIconButton(

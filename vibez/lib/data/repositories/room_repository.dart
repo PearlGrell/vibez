@@ -98,6 +98,18 @@ class RoomRepository {
     }
   }
 
+  Future<bool> deleteRoom(String id) async {
+    try {
+      await _roomService.deleteRoom(id: id);
+      _roomCache.remove(id);
+      return true;
+    } on DioException catch (err) {
+      String errorMessage = DioExceptionHandler.getMessage(err);
+      AppSnackbar.show(message: errorMessage, type: AppSnackType.error);
+      return false;
+    }
+  }
+
   Future<Room?> updateRoom({
     required String id,
     String? name,

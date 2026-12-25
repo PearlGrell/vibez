@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:vibez/core/network/api_client.dart';
 
 class UserService {
@@ -14,6 +16,14 @@ class UserService {
 
   Future<Map<String, dynamic>> updateMe(String id, Map<String, dynamic> data) async {
     return _apiClient.patch(endpoint: '/users/$id', body: data, secure: true);
+  }
+
+  Future<String> uploadPhoto(Uint8List bytes) async {
+    final res = await _apiClient.upload<Map<String, dynamic>>(
+      endpoint: '/photos',
+      bytes: bytes,
+    );
+    return res['url'] as String;
   }
 
   Future<Map<String, dynamic>> checkUsername(String username) {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'routes.dart';
 export 'routes.dart';
@@ -10,13 +11,19 @@ class AppRouter {
   bool sessionReady = false;
   String? _pendingLink;
 
+  /// Plays a shared song. Songs have no screen of their own.
+  void Function(String songId)? onSongLink;
+
   static final _shareLink = RegExp(
-    r'^/(album|artist|playlist|room|user)/[\w-]+$',
+    r'^/(song|album|artist|playlist|room|user)/[\w~-]+$',
   );
 
   AppRouter._() {
     _router = GoRouter(
       initialLocation: RouteLocation.splash,
+      // A browser refresh must not skip the splash screen, which loads the user.
+      // On Android the opening location can be a share link, so keep it there.
+      overridePlatformDefaultLocation: kIsWeb,
       redirect: (context, state) {
         // Share links arrive as vibez://open/<type>/<id>. Land on a normal screen
         // first so the user is loaded and "back" has somewhere to go.
@@ -198,7 +205,12 @@ class AppRouter {
   void openPendingLink() {
     final link = _pendingLink;
     _pendingLink = null;
-    if (link != null) _router.push(link);
+    if (link == null) return;
+    if (link.startsWith('/song/')) {
+      onSongLink?.call(link.substring('/song/'.length));
+    } else {
+      _router.push(link);
+    }
   }
 
   void go(String location, {Object? extra}) =>

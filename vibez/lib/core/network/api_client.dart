@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -144,5 +145,17 @@ class ApiClient {
       }
     } catch (_) {}
     return Duration.zero;
+  }
+
+  Future<T> upload<T>({required String endpoint, required Uint8List bytes}) async {
+    final response = await _dio.post(
+      endpoint,
+      data: bytes,
+      options: Options(
+        contentType: 'application/octet-stream',
+        extra: {'secure': true},
+      ),
+    );
+    return response.data as T;
   }
 }

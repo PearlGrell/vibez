@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:vibez/core/theme/colors.dart';
 import 'package:vibez/core/theme/radius.dart';
 import 'package:vibez/core/utils/app_snackbar.dart';
+import 'package:vibez/core/utils/share_util.dart';
 import 'package:vibez/data/models/search_result.dart';
 import 'package:vibez/data/provider/song_cache_provider.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 import 'package:vibez/data/provider/user_provider.dart';
 import 'package:vibez/data/provider/playback_provider.dart';
 
@@ -170,6 +172,12 @@ class SongOptionsBottomSheet extends ConsumerWidget {
                 title: 'Share',
                 onTap: () {
                   Navigator.pop(context);
+                  shareItem(
+                    ShareMode.song,
+                    song.id,
+                    song.title,
+                    image: song.thumbnail,
+                  );
                 },
               ),
               const SizedBox(height: 24),

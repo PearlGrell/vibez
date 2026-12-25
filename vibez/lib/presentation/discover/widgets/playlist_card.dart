@@ -3,8 +3,10 @@ import 'package:vibez/core/theme/colors.dart';
 import 'package:vibez/core/theme/radius.dart';
 import 'package:vibez/core/theme/spacing.dart';
 import 'package:vibez/core/utils/image_cache_size.dart';
+import 'package:vibez/core/utils/share_util.dart';
 import 'package:vibez/data/models/playlist.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 
 class PlaylistCard extends StatelessWidget {
   final Playlist playlist;
@@ -29,6 +31,13 @@ class PlaylistCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: () => showItemMenu(
+        context,
+        type: ShareMode.playlist,
+        id: playlist.id,
+        title: playlist.name,
+        image: playlist.thumbnail,
+      ),
       child: SizedBox(
         width: width,
         child: Column(

@@ -1,8 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:vibez/core/utils/app_logger.dart';
 
-enum ShareMode { artist, album, playlist, room, user }
+enum ShareMode { song, artist, album, playlist, room, user }
 
 class SharePayload {
   final String subject;
@@ -28,30 +29,49 @@ class ShareUtil {
     final payload = _payload;
     final link = 'https://joinvibez.duckdns.org/${shareMode.name}/$id';
 
-    XFile? file;
+    final file = await _cover();
 
-    if (url != null && url!.isNotEmpty) {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          subject: payload.subject,
+          text: '${payload.message}\n\n$link',
+          files: file != null ? [file] : null,
+        ),
+      );
+      return true; // closing the share sheet is not a failure
+    } catch (err) {
+      AppLogger.instance.error('Share failed', error: err);
+      return false;
+    }
+  }
+
+  /// The cover goes along when it can be downloaded. The link is shared either way.
+  Future<XFile?> _cover() async {
+    if (url == null || !url!.startsWith('http')) return null;
+    try {
       final dir = await getTemporaryDirectory();
       final path = '${dir.path}/share.jpg';
-
-      await Dio().download(url!, path);
-
-      file = XFile(path);
+      await Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ),
+      ).download(url!, path);
+      return XFile(path);
+    } catch (_) {
+      return null;
     }
-
-    final result = await SharePlus.instance.share(
-      ShareParams(
-        subject: payload.subject,
-        text: '${payload.message}\n\n$link',
-        files: file != null ? [file] : null,
-      ),
-    );
-
-    return result.status == ShareResultStatus.success;
   }
 
   SharePayload get _payload {
     switch (shareMode) {
+      case ShareMode.song:
+        return SharePayload(
+          subject: '$title on Vibez',
+          message: 'Listen to $title on Vibez.',
+        );
+
       case ShareMode.artist:
         return SharePayload(
           subject: 'Discover $title on Vibez',

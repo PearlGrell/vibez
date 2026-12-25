@@ -163,7 +163,7 @@ class PlayerAudioHandler extends audio.BaseAudioHandler with audio.SeekHandler {
     PlayerAudioService.evictAudioCacheFor(song.id);
     _container
         .read(playbackProvider.notifier)
-        .retryCurrentSong()
+        .retryCurrentSong(from: _player.position)
         .whenComplete(() => _retrying = false);
   }
 

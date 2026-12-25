@@ -607,6 +607,7 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                           key: ValueKey(song.id),
                           margin: const EdgeInsets.symmetric(vertical: 8),
                           child: InkWell(
+                            onLongPress: () => _showMoreSheet(context, song),
                             onTap: () {
                               final notifier = ref.read(
                                 playbackProvider.notifier,

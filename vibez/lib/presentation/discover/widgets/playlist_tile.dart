@@ -4,8 +4,10 @@ import 'package:vibez/core/theme/radius.dart';
 import 'package:vibez/core/theme/spacing.dart';
 import 'package:vibez/core/theme/typography.dart';
 import 'package:vibez/core/utils/image_cache_size.dart';
+import 'package:vibez/core/utils/share_util.dart';
 import 'package:vibez/data/models/search_result.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 
 class PlaylistTile extends StatelessWidget {
   final SearchPlaylist playlist;
@@ -23,6 +25,13 @@ class PlaylistTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        onLongPress: () => showItemMenu(
+          context,
+          type: ShareMode.playlist,
+          id: playlist.id,
+          title: playlist.name,
+          image: playlist.thumbnail,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
           child: Row(

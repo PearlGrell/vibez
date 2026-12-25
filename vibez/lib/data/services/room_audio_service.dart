@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart' as audio;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
@@ -44,7 +46,13 @@ class RoomAudioHandler extends audio.BaseAudioHandler with audio.SeekHandler {
     _initAudioSession();
   }
 
-  void _handlePlayerError() {}
+  /// Called with the song's id when its audio stops loading partway.
+  void Function(String songId)? onAudioLost;
+
+  void _handlePlayerError() {
+    final id = mediaItem.value?.id;
+    if (id != null) onAudioLost?.call(id);
+  }
 
   Future<void> _initAudioSession() async {
     final session = await AudioSession.instance;
@@ -142,7 +150,10 @@ class RoomAudioHandler extends audio.BaseAudioHandler with audio.SeekHandler {
     mediaItem.add(metadata);
   }
 
-  Future<void> playUrl(
+  bool get isReady => _player.processingState == ProcessingState.ready;
+
+  /// False if the audio could not be loaded.
+  Future<bool> playUrl(
     Song song,
     String url,
     DateTime? startedAt,
@@ -171,19 +182,24 @@ class RoomAudioHandler extends audio.BaseAudioHandler with audio.SeekHandler {
       final finalSeek = seekPos < duration ? seekPos : Duration.zero;
       await _player.seek(finalSeek);
       if (shouldPlay) {
-        await _player.play();
+        // Completes only when playback ends, so don't wait for it.
+        unawaited(_player.play());
       } else {
         await _player.pause();
       }
+      return true;
+    } on PlayerInterruptedException {
+      return true; // another song took over
     } catch (e) {
       final roomId = _container.read(activeRoomIdProvider);
-      if (roomId == null) return;
+      if (roomId == null) return true;
       final roomState = _container.read(roomProvider(roomId));
-      if (roomState.room?.currentSong?.id != song.id) return;
+      if (roomState.room?.currentSong?.id != song.id) return true;
 
       playbackState.add(
         playbackState.value.copyWith(errorMessage: e.toString()),
       );
+      return false;
     }
   }
 

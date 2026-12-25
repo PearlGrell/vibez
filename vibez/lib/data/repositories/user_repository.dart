@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:vibez/core/network/dio_exception_handler.dart';
 import 'package:vibez/core/utils/app_logger.dart';
@@ -32,6 +34,16 @@ class UserRepository {
     } on DioException catch (err) {
       String errorMessage = DioExceptionHandler.getMessage(err);
       AppLogger.instance.error(errorMessage, error: err);
+      return null;
+    }
+  }
+
+  /// Uploads the photo at [path] and returns its public link.
+  Future<String?> uploadPhoto(String path) async {
+    try {
+      return await _userService.uploadPhoto(await File(path).readAsBytes());
+    } catch (err) {
+      AppLogger.instance.error('Photo upload failed', error: err);
       return null;
     }
   }

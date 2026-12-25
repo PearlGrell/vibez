@@ -227,6 +227,10 @@ class InnertubeExtractor {
 
   Future<bool> urlServes(String url) => _urlServes(url);
 
+  /// YouTube cuts some links off after the first 1 MB, about a minute of audio.
+  Future<bool> servesWholeSong(String url) =>
+      _probe(url, 'bytes=1500000-1500001');
+
   Future<bool> _urlServes(String url) async {
     return await _probe(url, 'bytes=0-1') &&
         await _probe(url, 'bytes=65536-65537');

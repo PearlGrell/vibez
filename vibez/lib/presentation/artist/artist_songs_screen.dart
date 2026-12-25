@@ -197,6 +197,7 @@ class _ArtistSongsScreenState extends ConsumerState<ArtistSongsScreen> {
             song.artists?.map((a) => a.name).join(', ') ?? widget.artistName;
 
         return InkWell(
+          onLongPress: () => _showMoreSheet(context, song),
           onTap: () {
             ref.read(playbackProvider.notifier).playSongsFromList(_songs, index);
             ref.read(playbackProvider.notifier).setCurrentlyPlaying(CurrentlyPlaying(

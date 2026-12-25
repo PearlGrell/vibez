@@ -10,6 +10,7 @@ import 'package:vibez/data/provider/downloads_provider.dart';
 import 'package:vibez/core/utils/app_snackbar.dart';
 import 'package:vibez/core/utils/share_util.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 import 'package:vibez/presentation/landing/widgets/app_icon_button.dart';
 import 'package:vibez/data/models/user.dart';
 
@@ -862,11 +863,30 @@ class _LibrarySectionState extends ConsumerState<LibrarySection> {
     );
   }
 
+  VoidCallback? _menuFor(LibraryItem item) {
+    final type = switch (item.type) {
+      LibraryItemType.playlist => ShareMode.playlist,
+      LibraryItemType.album => ShareMode.album,
+      LibraryItemType.artist => ShareMode.artist,
+      LibraryItemType.myRoom || LibraryItemType.followedRoom => ShareMode.room,
+      _ => null, // liked songs, history and downloads exist only on this phone
+    };
+    if (type == null) return null;
+    return () => showItemMenu(
+      context,
+      type: type,
+      id: item.id,
+      title: item.title,
+      image: item.imageUrl,
+    );
+  }
+
   Widget _buildGridItem(LibraryItem item) {
     final isCircle = item.type == LibraryItemType.artist;
 
     return GestureDetector(
       onTap: item.onTap,
+      onLongPress: _menuFor(item),
       child: Column(
         crossAxisAlignment: isCircle
             ? CrossAxisAlignment.center
@@ -907,6 +927,7 @@ class _LibrarySectionState extends ConsumerState<LibrarySection> {
   Widget _buildListItem(LibraryItem item) {
     return InkWell(
       onTap: item.onTap,
+      onLongPress: _menuFor(item),
       borderRadius: AppRadius.smBorderRadius,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -941,7 +962,14 @@ class _LibrarySectionState extends ConsumerState<LibrarySection> {
                 ],
               ),
             ),
-            const Icon(Icons.more_vert_rounded, color: AppColors.text3),
+            if (_menuFor(item) != null)
+              IconButton(
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  color: AppColors.text3,
+                ),
+                onPressed: _menuFor(item),
+              ),
           ],
         ),
       ),

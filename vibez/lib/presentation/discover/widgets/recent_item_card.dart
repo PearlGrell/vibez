@@ -3,8 +3,10 @@ import 'package:vibez/core/theme/colors.dart';
 import 'package:vibez/core/theme/radius.dart';
 import 'package:vibez/core/theme/spacing.dart';
 import 'package:vibez/core/utils/image_cache_size.dart';
+import 'package:vibez/core/utils/share_util.dart';
 import 'package:vibez/data/models/recent_item.dart';
 import 'package:vibez/presentation/common/album_art_cover.dart';
+import 'package:vibez/presentation/common/item_menu.dart';
 
 /// A recently played album or artist card. Artists render as a circle.
 class RecentItemCard extends StatelessWidget {
@@ -30,6 +32,13 @@ class RecentItemCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
+      onLongPress: () => showItemMenu(
+        context,
+        type: isArtist ? ShareMode.artist : ShareMode.album,
+        id: item.id,
+        title: item.name,
+        image: item.thumbnail,
+      ),
       child: SizedBox(
         width: width,
         child: Column(

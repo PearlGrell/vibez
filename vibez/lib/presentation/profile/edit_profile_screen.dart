@@ -330,7 +330,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     };
 
     if (_imageFile != null) {
-      data['profileUrl'] = _imageFile!.path;
+      final url = await UserRepository.instance.uploadPhoto(_imageFile!.path);
+      if (!mounted) return;
+      if (url == null) {
+        setState(() => _isLoading = false);
+        AppSnackbar.show(
+          message: "Couldn't upload the photo. Try again.",
+          type: AppSnackType.error,
+        );
+        return;
+      }
+      data['profileUrl'] = url;
     } else if (_existingProfileUrl != null) {
       data['profileUrl'] = _existingProfileUrl;
     } else {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vibez/data/models/song.dart';
 import 'package:vibez/data/provider/room_provider.dart';
 import 'package:vibez/core/network/api_client.dart';
+import 'package:vibez/core/utils/app_snackbar.dart';
 import 'package:vibez/data/provider/song_cache_provider.dart';
 import 'package:vibez/data/services/player_audio_service.dart';
 
@@ -56,6 +57,25 @@ class RoomPlaybackNotifier extends Notifier<RoomPlaybackState> {
 
   String? _currentLoadedSongId;
   Duration _serverTimeOffset = Duration.zero;
+
+  // Seeking reloads the stream, which takes time. Aim ahead by that much, and
+  // leave time between seeks, or playback keeps falling behind and never starts.
+  static const _maxDrift = Duration(seconds: 1);
+  static const _seekGap = Duration(seconds: 15);
+  static const _maxLead = Duration(seconds: 5);
+  DateTime? _lastSeek;
+  Duration _seekLead = Duration.zero;
+  String? _lostSongId;
+
+  void _onAudioLost(String songId) {
+    if (songId != _currentLoadedSongId || songId == _lostSongId) return;
+    _lostSongId = songId; // say it once per song
+    state = state.copyWith(playbackLoadState: LoadState.error);
+    AppSnackbar.show(
+      message: "YouTube stopped sending this song. Try another one.",
+      type: AppSnackType.error,
+    );
+  }
 
   @override
   RoomPlaybackState build() {
@@ -151,6 +171,7 @@ class RoomPlaybackNotifier extends Notifier<RoomPlaybackState> {
     _cancelSubscriptions();
 
     final roomHandler = PlayerAudioService.roomHandler;
+    roomHandler.onAudioLost = _onAudioLost;
 
     _positionSub = roomHandler.positionStream.listen((pos) {
       state = state.copyWith(position: pos);
@@ -172,6 +193,7 @@ class RoomPlaybackNotifier extends Notifier<RoomPlaybackState> {
   }
 
   void _cancelSubscriptions() {
+    PlayerAudioService.roomHandler.onAudioLost = null;
     _positionSub?.cancel();
     _positionSub = null;
     _durationSub?.cancel();
@@ -190,26 +212,40 @@ class RoomPlaybackNotifier extends Notifier<RoomPlaybackState> {
 
     try {
       final cache = ref.read(songCacheProvider.notifier);
-      final playbackInfo = await cache.fetchPlaybackInfo(song.id);
+      _lastSeek = DateTime.now();
+      _lostSongId = null;
+      _seekLead = Duration.zero;
 
-      if (playbackInfo != null) {
-        state = state.copyWith(playbackLoadState: LoadState.success);
-        
-        await PlayerAudioService.roomHandler.playUrl(
-          song,
-          playbackInfo.playbackUrl,
-          startedAt,
-          _serverTimeOffset,
-          shouldPlay,
-          headers: playbackInfo.headers,
-          mimeType: playbackInfo.mimeType,
-        );
-      } else {
-        state = state.copyWith(playbackLoadState: LoadState.error);
+      // Audio links expire, so a failed one is fetched again once.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final playbackInfo = await cache.fetchPlaybackInfo(song.id);
+        if (!ref.mounted || _currentLoadedSongId != song.id) return;
+        if (playbackInfo != null) {
+          final loaded = await PlayerAudioService.roomHandler.playUrl(
+            song,
+            playbackInfo.playbackUrl,
+            startedAt,
+            _serverTimeOffset,
+            shouldPlay,
+            headers: playbackInfo.headers,
+            mimeType: playbackInfo.mimeType,
+          );
+          if (!ref.mounted || _currentLoadedSongId != song.id) return;
+          if (loaded) {
+            state = state.copyWith(playbackLoadState: LoadState.success);
+            return;
+          }
+        }
+        cache.evictPlaybackInfo(song.id);
       }
     } catch (_) {
-      state = state.copyWith(playbackLoadState: LoadState.error);
+      if (!ref.mounted || _currentLoadedSongId != song.id) return;
     }
+    state = state.copyWith(playbackLoadState: LoadState.error);
+    AppSnackbar.show(
+      message: "Couldn't load '${song.title}'. Try another song.",
+      type: AppSnackType.error,
+    );
   }
 
   void _syncPlayback(DateTime? startedAt, bool shouldPlay) {
@@ -217,18 +253,28 @@ class RoomPlaybackNotifier extends Notifier<RoomPlaybackState> {
     final isPlaying = roomHandler.playbackState.value.playing;
 
     if (shouldPlay) {
+      // Still loading: seeking now would only start the loading over.
+      if (!roomHandler.isReady) return;
+
       if (!isPlaying) {
         roomHandler.play();
+        return;
       }
-      
+
       if (startedAt != null) {
-        final serverTime = DateTime.now().add(_serverTimeOffset);
-        final elapsed = serverTime.difference(startedAt);
-        final currentPos = roomHandler.position;
-        final driftMs = (elapsed - currentPos).inMilliseconds.abs();
-        if (driftMs > 300) {
-          roomHandler.seek(elapsed);
-        }
+        final now = DateTime.now();
+        final elapsed = now.add(_serverTimeOffset).difference(startedAt);
+        final behind = elapsed - roomHandler.position;
+        final last = _lastSeek;
+        if (behind.abs() <= _maxDrift || elapsed >= state.duration) return;
+        if (last != null && now.difference(last) < _seekGap) return;
+
+        final lead = _seekLead + behind;
+        _seekLead = lead < Duration.zero || lead > _maxLead
+            ? Duration.zero
+            : lead;
+        _lastSeek = now;
+        roomHandler.seek(elapsed + _seekLead);
       }
     } else {
       if (isPlaying) {

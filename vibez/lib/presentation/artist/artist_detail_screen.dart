@@ -407,6 +407,7 @@ class _ArtistDetailScreenState extends ConsumerState<ArtistDetailScreen> {
                         key: ValueKey(song.id),
                         margin: const EdgeInsets.symmetric(vertical: 8),
                         child: InkWell(
+                          onLongPress: () => _showMoreSheet(context, song, artist.name),
                           onTap: () {
                             final playIndex = allSongs.indexWhere(
                               (s) => s.id == song.id,
